@@ -6,8 +6,21 @@
 <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style type="text/css">
+#polosa,#gromk{-webkit-appearance:none;appearance:none;height:8px;border-radius:4px;background:#1E0C14;border:1px solid #B08090;outline:none;cursor:pointer;margin:4px 0}
+#polosa{width:92%}
+#gromk{width:120px;vertical-align:middle}
+#polosa::-webkit-slider-thumb,#gromk::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#F0D696;border:2px solid #B08090}
+#polosa::-moz-range-thumb,#gromk::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#F0D696;border:2px solid #B08090}
+#fonyach{height:150px;background-size:cover;background-position:center;background-color:#5A2438}
+#mini img{width:44px;height:44px;border:1px solid #B08090;margin:2px;cursor:pointer;vertical-align:top}
+#mini img.vyb{border:2px solid #F0D696}
+#spis a{color:#3A1F24}
+#spis a.tek{font-weight:bold;color:#5A2438}
+</style>
+<style type="text/css">html{min-height:100%;background:#E3E08A url(bumaga.jpg) repeat}body{background:transparent}</style>
 </head>
-<body background="bumaga.jpg" bgcolor="#D6D2CB" text="#3A1F24" link="#6B1F2A" vlink="#4A3A55" alink="#C00000">
+<body text="#3A1F24" link="#6B1F2A" vlink="#4A3A55" alink="#C00000">
 <center>
 <table width="760" border="0" cellpadding="4" cellspacing="0">
 
@@ -120,26 +133,58 @@ var TREKI = {
 };
 </script>
 <table width="460" border="4" cellpadding="8" cellspacing="0" bgcolor="#5A2438" bordercolor="#B08090">
-<tr><td align="center"><img src="strekoza.gif" width="200" height="78" alt=""></td></tr>
+<tr><td align="center" id="fonyach"><img src="strekoza.gif" width="200" height="78" alt=""></td></tr>
 <tr><td align="center" bgcolor="#1E0C14"><font face="Courier New" size="4" color="#F0D696"><b id="chto">---</b><br><span id="vremya">0:00 / 0:00</span></font></td></tr>
+<tr><td align="center"><input type="range" id="polosa" min="0" max="1000" value="0"></td></tr>
 <tr><td align="center">
-<input type="button" value="|&lt;&lt;" onclick="shag(-1)">
-<input type="button" value=" &gt; " onclick="igrat()">
-<input type="button" value=" || " onclick="pauza()">
-<input type="button" value=" [] " onclick="stopp()">
-<input type="button" value="&gt;&gt;|" onclick="shag(1)">
+<input type="button" value="|<<" title="назад" onclick="shag(-1)">
+<input type="button" value=" > " title="играть" onclick="igrat()">
+<input type="button" value=" || " title="пауза" onclick="pauza()">
+<input type="button" value=" [] " title="стоп" onclick="stopp()">
+<input type="button" value=">>|" title="вперёд" onclick="shag(1)"><br>
+<input type="button" id="bShuf" value=" ~ вперемешку " title="вперемешку" onclick="peremeshat()">
+<input type="button" id="bRep" value=" @ по кругу " title="по кругу" onclick="povtor()">
+<input type="button" value=" # картинка " title="другая картинка" onclick="drugaya()">
 </td></tr>
+<tr><td align="center"><font face="Courier New" size="3" color="#F0D696">тише <input type="range" id="gromk" min="0" max="100" value="80"> громче</font></td></tr>
+<tr><td align="center" id="mini"></td></tr>
 <tr><td bgcolor="#EDE4D0" align="left"><font face="Times New Roman" size="4" color="#3A1F24"><div id="spis"></div></font></td></tr>
 </table>
 <script type="text/javascript">
-var est = [], tek = 0, zvuk = new Audio();
+// Картинки: fon1.jpg ... fonN.jpg (если нет - берётся ylyakartinaN.jpg), миниатюры mini1.jpg ... miniN.jpg
+var MAXFON = 25;
+var est = [], tek = 0, zvuk = new Audio(), vperemeshku = false, povtoryat = false, fonNum = 1, perematyvaet = false;
+zvuk.preload = "metadata";
 function el(id) { return document.getElementById(id); }
-function mmss(s) { if (!isFinite(s)) { return "0:00"; } s = Math.floor(s); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
+function mmss(s) { if (!isFinite(s) || s < 0) { return "0:00"; } s = Math.floor(s); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
+function pokazat(n) {
+  fonNum = n;
+  var gotovo = function (url) { el("fonyach").style.backgroundImage = "linear-gradient(rgba(30,12,20,.4),rgba(30,12,20,.4)),url(" + url + ")"; };
+  var im = new Image();
+  im.onload = function () { gotovo("fon" + n + ".jpg"); };
+  im.onerror = function () { gotovo("ylyakartina" + n + ".jpg"); };
+  im.src = "fon" + n + ".jpg";
+  var m = el("mini").getElementsByTagName("img");
+  for (var i = 0; i < m.length; i++) { m[i].className = (i + 1 === n) ? "vyb" : ""; }
+}
+function drugaya() {
+  var n = fonNum;
+  if (MAXFON > 1) { while (n === fonNum) { n = 1 + Math.floor(Math.random() * MAXFON); } }
+  pokazat(n);
+}
+function podsvetit() {
+  var a = el("spis").getElementsByTagName("a");
+  for (var i = 0; i < a.length; i++) { a[i].className = (i === tek) ? "tek" : ""; }
+}
 function vybrat(k) {
   tek = k;
   zvuk.src = "ylyatrack" + est[k] + ".mp3";
   el("chto").innerHTML = "";
   el("chto").appendChild(document.createTextNode(TREKI[est[k]]));
+  el("vremya").innerHTML = "0:00 / 0:00";
+  el("polosa").value = 0;
+  podsvetit();
+  pokazat(((est[k] - 1) % MAXFON) + 1);
 }
 function igrat() {
   if (!est.length) { return; }
@@ -147,23 +192,50 @@ function igrat() {
   if (p && p["catch"]) { p["catch"](function () {}); }
 }
 function pauza() { zvuk.pause(); }
-function stopp() { zvuk.pause(); if (est.length) { vybrat(tek); } el("vremya").innerHTML = "0:00 / 0:00"; }
-function shag(d) { if (est.length) { vybrat((tek + d + est.length) % est.length); igrat(); } }
-zvuk.ontimeupdate = function () { el("vremya").innerHTML = mmss(zvuk.currentTime) + " / " + mmss(zvuk.duration); };
-zvuk.onended = function () { if (tek + 1 < est.length) { shag(1); } };
-zvuk.onerror = function () { el("vremya").innerHTML = "&#1092;&#1072;&#1081;&#1083; &#1085;&#1077; &#1085;&#1072;&#1081;&#1076;&#1077;&#1085;"; };
+function stopp() { zvuk.pause(); try { zvuk.currentTime = 0; } catch (e) {} el("polosa").value = 0; el("vremya").innerHTML = "0:00 / " + mmss(zvuk.duration); }
+function shag(d) {
+  if (!est.length) { return; }
+  var k;
+  if (vperemeshku && est.length > 1 && d > 0) { k = tek; while (k === tek) { k = Math.floor(Math.random() * est.length); } }
+  else { k = (tek + d + est.length) % est.length; }
+  vybrat(k); igrat();
+}
+function peremeshat() { vperemeshku = !vperemeshku; el("bShuf").value = vperemeshku ? "[~ вперемешку]" : " ~ вперемешку "; }
+function povtor() { povtoryat = !povtoryat; el("bRep").value = povtoryat ? "[@ по кругу]" : " @ по кругу "; }
+zvuk.ontimeupdate = function () {
+  el("vremya").innerHTML = mmss(zvuk.currentTime) + " / " + mmss(zvuk.duration);
+  if (isFinite(zvuk.duration) && zvuk.duration > 0 && !perematyvaet) { el("polosa").value = Math.round(zvuk.currentTime / zvuk.duration * 1000); }
+};
+zvuk.onended = function () { if (vperemeshku || tek + 1 < est.length || povtoryat) { shag(1); } };
+zvuk.onerror = function () { el("vremya").innerHTML = "файл не найден: ylyatrack" + est[tek] + ".mp3"; };
+el("polosa").oninput = function () {
+  perematyvaet = true;
+  if (isFinite(zvuk.duration)) { el("vremya").innerHTML = mmss(this.value / 1000 * zvuk.duration) + " / " + mmss(zvuk.duration); }
+};
+el("polosa").onchange = function () {
+  if (isFinite(zvuk.duration)) { try { zvuk.currentTime = this.value / 1000 * zvuk.duration; } catch (e) {} }
+  perematyvaet = false;
+};
+el("gromk").oninput = function () { zvuk.volume = this.value / 100; };
+zvuk.volume = 0.8;
 (function () {
+  for (var n = 1; n <= MAXFON; n++) {
+    var im = document.createElement("img");
+    im.src = "mini" + n + ".jpg"; im.alt = "";
+    im.onclick = (function (x) { return function () { pokazat(x); }; })(n);
+    el("mini").appendChild(im);
+  }
   for (var i = 1; i <= 100; i++) {
     if (!TREKI[i] || !TREKI[i].replace(/\s/g, "")) { continue; }
     est.push(i);
     var a = document.createElement("a");
     a.href = "ylyatrack" + i + ".mp3";
     a.appendChild(document.createTextNode(est.length + ". " + TREKI[i]));
-    a.onclick = (function (k) { return function () { vybrat(k); igrat(); return false; }; })(est.length - 1);
+    a.onclick = (function (k) { return function () { if (k === tek && !zvuk.paused) { zvuk.pause(); } else { if (k !== tek) { vybrat(k); } igrat(); } return false; }; })(est.length - 1);
     el("spis").appendChild(a);
     el("spis").appendChild(document.createElement("br"));
   }
-  if (est.length) { vybrat(0); } else { el("spis").innerHTML = "&#1087;&#1086;&#1082;&#1072; &#1090;&#1080;&#1093;&#1086;..."; }
+  if (est.length) { vybrat(0); } else { el("spis").innerHTML = "пока тихо..."; pokazat(1); }
 })();
 </script>
 </td></tr>
